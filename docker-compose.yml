@@ -1,0 +1,37 @@
+services:
+  mongo:
+    build: ./mongo
+    image: ezcode-mongo:1.0
+    container_name: ezcode-mongo
+    ports: ["27017:27017"]
+    volumes: ["mongo-data:/data/db"]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  rest-api:
+    build: ./rest-api
+    image: ezcode-rest-api:1.0
+    container_name: ezcode-rest-api
+    environment:
+      MONGO_URI: mongodb://mongo:27017/ezcode
+    ports: ["3000:3000"]
+    depends_on:
+      mongo: { condition: service_healthy }
+
+  graphql-api:
+    build: ./graphql-api
+    image: ezcode-graphql-api:1.0
+    container_name: ezcode-graphql-api
+    environment:
+      MONGO_URI: mongodb://mongo:27017/ezcode
+      PORT: "4000"
+    ports: ["4000:4000"]
+    depends_on:
+      mongo: { condition: service_healthy }
+
+volumes:
+  mongo-data:

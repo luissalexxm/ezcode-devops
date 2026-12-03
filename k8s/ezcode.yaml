@@ -1,0 +1,192 @@
+# Despliegue de EZcode (REST + GraphQL + MongoDB) en Kubernetes de Docker Desktop
+# Uso:  kubectl apply -f k8s/ezcode.yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ezcode
+---
+# ---------- MongoDB: replica set de 3 miembros (alta disponibilidad de datos) ----------
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongo
+  namespace: ezcode
+  labels: { app: mongo }
+spec:
+  clusterIP: None                  # headless: da DNS estable a cada pod (mongo-0.mongo, mongo-1.mongo...)
+  publishNotReadyAddresses: true
+  selector: { app: mongo }
+  ports:
+    - { name: mongo, port: 27017, targetPort: 27017 }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mongo
+  namespace: ezcode
+spec:
+  serviceName: mongo
+  replicas: 3
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels: { app: mongo }
+  template:
+    metadata:
+      labels: { app: mongo }
+    spec:
+      containers:
+        - name: mongo
+          image: ezcode-mongo:1.0
+          imagePullPolicy: IfNotPresent
+          args: ["--replSet", "rs0", "--bind_ip_all"]
+          env:
+            - { name: SEED_DATA, value: "false" }   # la siembra la hace el Job, no cada pod
+          ports:
+            - { containerPort: 27017 }
+          readinessProbe:
+            exec:
+              command: ["mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+          volumeMounts:
+            - { name: data, mountPath: /data/db }
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests: { storage: 1Gi }
+---
+# Job que inicia el replica set rs0 y carga los datos iniciales (se ejecuta una vez)
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: mongo-init-rs
+  namespace: ezcode
+spec:
+  backoffLimit: 20
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: init
+          image: ezcode-mongo:1.0
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/bash", "-c"]
+          args:
+            - |
+              set -e
+              H0=mongo-0.mongo.ezcode.svc.cluster.local
+              H1=mongo-1.mongo.ezcode.svc.cluster.local
+              H2=mongo-2.mongo.ezcode.svc.cluster.local
+              for h in $H0 $H1 $H2; do
+                until mongosh --quiet --host $h --eval "db.adminCommand('ping').ok" >/dev/null 2>&1; do
+                  echo "esperando a $h ..."; sleep 3
+                done
+              done
+              mongosh --quiet --host $H0 --eval "
+                try { rs.status(); print('replica set ya iniciado'); }
+                catch (e) { printjson(rs.initiate({_id:'rs0', members:[
+                  {_id:0, host:'$H0:27017'}, {_id:1, host:'$H1:27017'}, {_id:2, host:'$H2:27017'}]})); }"
+              URI="mongodb://$H0:27017,$H1:27017,$H2:27017/ezcode?replicaSet=rs0"
+              until mongosh "$URI" --quiet --eval "db.hello().isWritablePrimary" | grep -q true; do
+                echo "esperando PRIMARY ..."; sleep 3
+              done
+              mongosh "$URI" --quiet --file /docker-entrypoint-initdb.d/01-seed.js
+              echo "Replica set listo y datos cargados"
+---
+# ---------- API REST: 2 replicas ----------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rest-api
+  namespace: ezcode
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: rest-api }
+  template:
+    metadata:
+      labels: { app: rest-api }
+    spec:
+      containers:
+        - name: rest-api
+          image: ezcode-rest-api:1.0
+          imagePullPolicy: IfNotPresent
+          env:
+            - { name: PORT, value: "3000" }
+            - name: MONGO_URI
+              value: "mongodb://mongo-0.mongo.ezcode.svc.cluster.local:27017,mongo-1.mongo.ezcode.svc.cluster.local:27017,mongo-2.mongo.ezcode.svc.cluster.local:27017/ezcode?replicaSet=rs0"
+          ports:
+            - { containerPort: 3000 }
+          readinessProbe:
+            httpGet: { path: /health, port: 3000 }
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: { port: 3000 }
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 50m, memory: 96Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rest-api
+  namespace: ezcode
+spec:
+  type: NodePort
+  selector: { app: rest-api }
+  ports:
+    - { port: 3000, targetPort: 3000, nodePort: 30030 }
+---
+# ---------- API GraphQL: 2 replicas ----------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: graphql-api
+  namespace: ezcode
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: graphql-api }
+  template:
+    metadata:
+      labels: { app: graphql-api }
+    spec:
+      containers:
+        - name: graphql-api
+          image: ezcode-graphql-api:1.0
+          imagePullPolicy: IfNotPresent
+          env:
+            - { name: PORT, value: "4000" }
+            - name: MONGO_URI
+              value: "mongodb://mongo-0.mongo.ezcode.svc.cluster.local:27017,mongo-1.mongo.ezcode.svc.cluster.local:27017,mongo-2.mongo.ezcode.svc.cluster.local:27017/ezcode?replicaSet=rs0"
+          ports:
+            - { containerPort: 4000 }
+          readinessProbe:
+            httpGet: { path: /health, port: 4000 }
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: { port: 4000 }
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 50m, memory: 96Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: graphql-api
+  namespace: ezcode
+spec:
+  type: NodePort
+  selector: { app: graphql-api }
+  ports:
+    - { port: 4000, targetPort: 4000, nodePort: 30040 }

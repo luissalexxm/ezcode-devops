@@ -1,0 +1,379 @@
+{
+  "info": {
+    "name": "EZcode - REST vs GraphQL",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "rest_url",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "gql_url",
+      "value": "http://localhost:4000"
+    },
+    {
+      "key": "course_id",
+      "value": "65f000000000000000000001"
+    }
+  ],
+  "item": [
+    {
+      "name": "REST",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{rest_url}}/health",
+              "host": [
+                "{{rest_url}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          }
+        },
+        {
+          "name": "READ - listar cursos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{rest_url}}/api/courses",
+              "host": [
+                "{{rest_url}}"
+              ],
+              "path": [
+                "api",
+                "courses"
+              ]
+            }
+          }
+        },
+        {
+          "name": "READ - filtrar por categoria",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{rest_url}}/api/courses?categoria=Python",
+              "host": [
+                "{{rest_url}}"
+              ],
+              "path": [
+                "api",
+                "courses?categoria=Python"
+              ]
+            }
+          }
+        },
+        {
+          "name": "READ - un curso",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{rest_url}}/api/courses/{{course_id}}",
+              "host": [
+                "{{rest_url}}"
+              ],
+              "path": [
+                "api",
+                "courses",
+                "{{course_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "CREATE - crear curso",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{rest_url}}/api/courses",
+              "host": [
+                "{{rest_url}}"
+              ],
+              "path": [
+                "api",
+                "courses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Node.js y APIs\",\n  \"categoria\": \"JavaScript\",\n  \"descripcion\": \"Curso de prueba\",\n  \"precio\": 250,\n  \"profesor\": \"Equipo EZcode\",\n  \"temas\": [\n    {\n      \"titulo\": \"Intro a Express\",\n      \"tipo\": \"video\"\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('course_id', pm.response.json()._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "UPDATE - actualizar curso",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{rest_url}}/api/courses/{{course_id}}",
+              "host": [
+                "{{rest_url}}"
+              ],
+              "path": [
+                "api",
+                "courses",
+                "{{course_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"precio\": 199,\n  \"rating\": 4.7\n}"
+            }
+          }
+        },
+        {
+          "name": "DELETE - eliminar curso",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{rest_url}}/api/courses/{{course_id}}",
+              "host": [
+                "{{rest_url}}"
+              ],
+              "path": [
+                "api",
+                "courses",
+                "{{course_id}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "GraphQL",
+      "item": [
+        {
+          "name": "Info del servidor (pod)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query { serverInfo { api pod } }",
+                "variables": "{}"
+              }
+            },
+            "url": {
+              "raw": "{{gql_url}}/graphql",
+              "host": [
+                "{{gql_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "READ - listar cursos (solo 3 campos)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query { courses { id nombre precio } }",
+                "variables": "{}"
+              }
+            },
+            "url": {
+              "raw": "{{gql_url}}/graphql",
+              "host": [
+                "{{gql_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "READ - filtrar y pedir temas",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query($c: String) { courses(categoria: $c) { nombre profesor temas { titulo tipo } } }",
+                "variables": "{\n  \"c\": \"Python\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{gql_url}}/graphql",
+              "host": [
+                "{{gql_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "READ - un curso",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query($id: ID!) { course(id: $id) { id nombre categoria rating temas { titulo } } }",
+                "variables": "{\n  \"id\": \"{{course_id}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{gql_url}}/graphql",
+              "host": [
+                "{{gql_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "CREATE - crear curso",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation($input: CreateCourseInput!) { createCourse(input: $input) { id nombre } }",
+                "variables": "{\n  \"input\": {\n    \"nombre\": \"Node.js y APIs\",\n    \"categoria\": \"JavaScript\",\n    \"descripcion\": \"Curso de prueba\",\n    \"precio\": 250,\n    \"profesor\": \"Equipo EZcode\",\n    \"temas\": [\n      {\n        \"titulo\": \"Intro a Express\",\n        \"tipo\": \"video\"\n      }\n    ]\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{gql_url}}/graphql",
+              "host": [
+                "{{gql_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = pm.response.json().data; if (d && d.createCourse) pm.collectionVariables.set('course_id', d.createCourse.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "UPDATE - actualizar curso",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation($id: ID!, $input: UpdateCourseInput!) { updateCourse(id: $id, input: $input) { id precio rating } }",
+                "variables": "{\n  \"id\": \"{{course_id}}\",\n  \"input\": {\n    \"precio\": 199,\n    \"rating\": 4.7\n  }\n}"
+              }
+            },
+            "url": {
+              "raw": "{{gql_url}}/graphql",
+              "host": [
+                "{{gql_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            }
+          }
+        },
+        {
+          "name": "DELETE - eliminar curso",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation($id: ID!) { deleteCourse(id: $id) }",
+                "variables": "{\n  \"id\": \"{{course_id}}\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{gql_url}}/graphql",
+              "host": [
+                "{{gql_url}}"
+              ],
+              "path": [
+                "graphql"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "ezcode-graphql-api",
+  "version": "1.0.0",
+  "description": "CRUD GraphQL de cursos (EZcode) con Express, graphql-http y MongoDB",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "express": "^4.19.2", "graphql": "^16.9.0", "graphql-http": "^1.22.1", "mongoose": "^8.5.0" }
+}
