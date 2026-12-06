@@ -56,7 +56,7 @@ ezcode-devops/
 ### Opción A: Docker Compose (recomendada)
 
 ```bash
-git clone <URL-DEL-REPOSITORIO>
+git clone https://github.com/luissalexxm/ezcode-devops.git
 cd ezcode-devops
 docker compose up --build -d
 docker compose ps          # los 3 contenedores deben estar "running" / "healthy"
