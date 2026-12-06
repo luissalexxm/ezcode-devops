@@ -18,11 +18,12 @@ Ambas APIs leen y escriben en la misma base de datos **MongoDB** (no relacional)
 
 | Integrante | Rol |
 |---|---|
-| [Nombre del ingeniero 1] | [por definir] |
-| [Nombre del ingeniero 2] | [por definir] |
-| [Nombre del ingeniero 3] | [por definir] |
+| Luis Alejandro Monterrubio Becerra| 24310139 |
+| Luis Fernando Rivera Gutierrez| 24310128 |
+| Bruno Daniel Padilla Valtierra| 24310133 |
+| Ubaldo Alejandro Perez Gomez| 24110090 |
 
-Materia: [nombre de la materia] · Profesor: [nombre] · Fecha: diciembre 2026
+Materia: Arquitectura de Software · Profesor: Francisco Javier Medina Garcia · Fecha: 5 diciembre 2026
 
 ## 3. Estructura de archivos
 
@@ -192,12 +193,4 @@ kubectl delete -f k8s/ezcode.yaml     # borra el namespace completo (incluye los
 | Pods de API en `0/1 Ready` | MongoDB aún no está listo. Revisa `kubectl -n ezcode logs job/mongo-init-rs`. |
 | Quieres reiniciar con datos limpios | `kubectl delete -f k8s/ezcode.yaml` y vuelve a aplicar. |
 
-## 6. Conclusiones del equipo
-
-> Borrador. Ajusten estas conclusiones con lo que cada quien vivió durante el proyecto.
-
-1. **REST vs GraphQL.** REST fue más simple de implementar y de probar: cada operación tiene su ruta y su verbo HTTP. GraphQL pidió definir un esquema con tipos y resolvers, pero a cambio el cliente decide qué campos recibe (por ejemplo, listar solo `id nombre precio`) y consulta los datos anidados (`temas`) en una sola petición. En REST el endpoint devuelve siempre el recurso completo.
-2. **Contenedores.** Las imágenes hacen que el proyecto se pueda clonar y ejecutar igual en cualquier equipo con un solo comando. Evitan el "en mi máquina sí funciona" y permiten dar de alta la base de datos con datos iniciales sin instalar MongoDB.
-3. **Kubernetes y alta disponibilidad.** Tener 2 réplicas por API mantiene el servicio activo si un pod falla, y el Service reparte las peticiones entre ellas. Al borrar un pod, Kubernetes crea otro automáticamente.
-4. **Los datos son lo más difícil de replicar.** Replicar las APIs es fácil porque no guardan estado, pero replicar la base de datos no. Por eso usamos un replica set de MongoDB con 3 miembros en lugar de simplemente 2 pods iguales.
-5. **Lecciones prácticas.** Los reintentos de conexión y los *health checks* (`/health`) son necesarios en un sistema distribuido, porque los servicios no siempre arrancan en orden. Aprendimos también a separar la configuración (variables de entorno) del código.
+## 6. Conclusiones del equipo 
